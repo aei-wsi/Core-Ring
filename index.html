@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CORE RING — Home Office Fitness</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c28;
+    --border: rgba(255,255,255,0.07);
+    --text: #f0f0f5;
+    --muted: #6b6b7e;
+    --core: #ff3c5f;
+    --core-dim: rgba(255,60,95,0.15);
+    --green: #00e68a;
+    --green-dim: rgba(0,230,138,0.12);
+    --amber: #ffaa00;
+    --amber-dim: rgba(255,170,0,0.12);
+    --blue: #4d9fff;
+    --ring-size: 220px;
+    --ring-stroke: 22;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 0 0 100px;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 20px 12px;
+  }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 3px;
+    background: linear-gradient(135deg, var(--core) 0%, #ff8c69 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .logo span {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    -webkit-text-fill-color: var(--muted);
+    color: var(--muted);
+    display: block;
+    margin-top: -4px;
+  }
+  .date-pill {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── Ring Section ── */
+  .ring-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 20px 32px;
+    position: relative;
+  }
+
+  .ring-container {
+    position: relative;
+    width: var(--ring-size);
+    height: var(--ring-size);
+  }
+
+  .ring-svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  .ring-track {
+    fill: none;
+    stroke: var(--surface2);
+    stroke-width: var(--ring-stroke);
+    stroke-linecap: round;
+  }
+
+  .ring-progress {
+    fill: none;
+    stroke: url(#coreGradient);
+    stroke-width: var(--ring-stroke);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1s cubic-bezier(0.4, 0, 0.2, 1);
+    filter: drop-shadow(0 0 8px rgba(255,60,95,0.6));
+  }
+
+  .ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .ring-reps {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 64px;
+    line-height: 1;
+    letter-spacing: 2px;
+    color: var(--text);
+  }
+  .ring-label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    font-family: 'DM Mono', monospace;
+  }
+  .ring-goal {
+    font-size: 13px;
+    color: var(--core);
+    font-weight: 500;
+    margin-top: 2px;
+  }
+
+  /* Pulsing glow when active */
+  @keyframes ringGlow {
+    0%, 100% { filter: drop-shadow(0 0 8px rgba(255,60,95,0.5)); }
+    50% { filter: drop-shadow(0 0 20px rgba(255,60,95,0.9)) drop-shadow(0 0 40px rgba(255,60,95,0.3)); }
+  }
+  .ring-progress.active { animation: ringGlow 2s ease-in-out infinite; }
+
+  /* ── Stats Row ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    padding: 0 20px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 12px;
+    text-align: center;
+  }
+  .stat-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    line-height: 1;
+    letter-spacing: 1px;
+  }
+  .stat-value.green { color: var(--green); }
+  .stat-value.amber { color: var(--amber); }
+  .stat-value.blue { color: var(--blue); }
+  .stat-label {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-top: 4px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── Next Reminder ── */
+  .next-section {
+    margin: 0 20px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .next-section::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--core), var(--amber));
+  }
+  .next-label {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 10px;
+  }
+  .countdown-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .countdown-time {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    color: var(--text);
+    letter-spacing: 2px;
+    line-height: 1;
+  }
+  .countdown-time.urgent { color: var(--core); }
+  .next-exercise {
+    text-align: right;
+  }
+  .next-ex-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .next-ex-reps {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* Progress bar */
+  .interval-bar {
+    margin-top: 14px;
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .interval-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--core), var(--amber));
+    border-radius: 2px;
+    transition: width 1s linear;
+  }
+
+  /* ── Start Button ── */
+  .cta-section {
+    padding: 0 20px;
+    margin-bottom: 20px;
+  }
+  .btn-start {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, var(--core) 0%, #ff7054 100%);
+    border: none;
+    border-radius: 16px;
+    color: white;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-start::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.1);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .btn-start:hover::before { opacity: 1; }
+  .btn-start:active { transform: scale(0.98); }
+  .btn-start:disabled {
+    background: var(--surface2);
+    color: var(--muted);
+    cursor: not-allowed;
+  }
+
+  /* ── Exercise Modal ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .modal-overlay.show {
+    opacity: 1;
+    pointer-events: all;
+  }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 28px 28px 0 0;
+    padding: 32px 24px 48px;
+    width: 100%;
+    max-width: 420px;
+    transform: translateY(100%);
+    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+  }
+  .modal-overlay.show .modal {
+    transform: translateY(0);
+  }
+  .modal::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--core), var(--amber), var(--green));
+  }
+  .modal-handle {
+    width: 40px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 24px;
+  }
+  .modal-exercise-label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--core);
+    text-transform: uppercase;
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 8px;
+  }
+  .modal-exercise-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px;
+    letter-spacing: 2px;
+    line-height: 1;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .modal-exercise-desc {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 28px;
+  }
+  .rep-counter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    margin-bottom: 32px;
+  }
+  .rep-btn {
+    width: 56px; height: 56px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    color: var(--text);
+    font-size: 28px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .rep-btn:hover { background: var(--surface2); border-color: var(--core); color: var(--core); }
+  .rep-btn:active { transform: scale(0.92); }
+  .rep-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 80px;
+    color: var(--core);
+    line-height: 1;
+    min-width: 120px;
+    text-align: center;
+  }
+  .rep-target {
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 28px;
+    font-family: 'DM Mono', monospace;
+  }
+  .rep-target span { color: var(--green); }
+  .btn-log {
+    width: 100%;
+    padding: 18px;
+    background: var(--green);
+    border: none;
+    border-radius: 14px;
+    color: #001a0d;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 12px;
+  }
+  .btn-log:hover { background: #00ff99; }
+  .btn-log:active { transform: scale(0.98); }
+  .btn-skip {
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-skip:hover { border-color: var(--muted); color: var(--text); }
+
+  /* ── Today's Sessions ── */
+  .sessions-section {
+    padding: 0 20px;
+  }
+  .section-title {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .session-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .session-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    animation: slideIn 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .session-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .session-dot.done { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .session-dot.skipped { background: var(--muted); }
+  .session-info { flex: 1; }
+  .session-name { font-size: 14px; font-weight: 500; }
+  .session-time { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 2px; }
+  .session-reps {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 1px;
+    color: var(--green);
+  }
+  .session-reps.skipped { color: var(--muted); font-size: 14px; font-family: 'DM Sans', sans-serif; }
+
+  /* Empty state */
+  .empty-sessions {
+    text-align: center;
+    padding: 32px 20px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* ── Settings ── */
+  .settings-section {
+    margin: 20px 20px 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  .settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-label { font-size: 14px; font-weight: 500; }
+  .settings-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .settings-control select,
+  .settings-control input[type="number"] {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-family: 'DM Mono', monospace;
+    outline: none;
+    cursor: pointer;
+    width: 80px;
+    text-align: center;
+  }
+  .settings-control input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  /* ── Toggle ── */
+  .toggle { position: relative; width: 44px; height: 24px; cursor: pointer; }
+  .toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .toggle-track {
+    position: absolute; inset: 0;
+    background: var(--surface2);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    transition: background 0.2s;
+  }
+  .toggle input:checked ~ .toggle-track { background: var(--green); border-color: var(--green); }
+  .toggle-thumb {
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 18px; height: 18px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+  }
+  .toggle input:checked ~ .toggle-track .toggle-thumb { transform: translateX(20px); }
+
+  /* ── Celebration ── */
+  .celebration {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .celebration.show { opacity: 1; }
+  .celebration-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 72px;
+    letter-spacing: 4px;
+    background: linear-gradient(135deg, var(--core), var(--amber), var(--green));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-align: center;
+    animation: celebPop 0.5s cubic-bezier(0.4,0,0.2,1);
+  }
+  @keyframes celebPop {
+    0% { transform: scale(0.5); }
+    70% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+  }
+
+  /* Notification badge */
+  .notification-dot {
+    width: 8px; height: 8px;
+    background: var(--core);
+    border-radius: 50%;
+    position: absolute;
+    top: -2px; right: -2px;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.4); opacity: 0.6; }
+  }
+
+  /* Ring complete overlay */
+  .ring-complete-badge {
+    position: absolute;
+    bottom: -8px;
+    background: var(--green);
+    color: #001a0d;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 14px;
+    letter-spacing: 2px;
+    padding: 4px 14px;
+    border-radius: 20px;
+    display: none;
+  }
+  .ring-complete-badge.show { display: block; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      Core Ring
+      <span>HOME OFFICE FITNESS</span>
+    </div>
+    <div class="date-pill" id="datePill">TUE · FEB 24</div>
+  </header>
+
+  <!-- Ring Section -->
+  <div class="ring-section">
+    <div class="ring-container">
+      <svg class="ring-svg" viewBox="0 0 220 220">
+        <defs>
+          <linearGradient id="coreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#ff3c5f"/>
+            <stop offset="50%" stop-color="#ff7054"/>
+            <stop offset="100%" stop-color="#ffaa00"/>
+          </linearGradient>
+        </defs>
+        <circle class="ring-track" cx="110" cy="110" r="94"/>
+        <circle class="ring-progress" id="ringProgress" cx="110" cy="110" r="94"
+          stroke-dasharray="590.6"
+          stroke-dashoffset="590.6"/>
+      </svg>
+      <div class="ring-center">
+        <div class="ring-reps" id="ringReps">0</div>
+        <div class="ring-label">REPS DONE</div>
+        <div class="ring-goal" id="ringGoal">OF 100 TODAY</div>
+      </div>
+      <div class="ring-complete-badge" id="completeBadge">✓ RING CLOSED</div>
+    </div>
+  </div>
+
+  <!-- Stats Row -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-value green" id="statSessions">0</div>
+      <div class="stat-label">SESSIONS</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value amber" id="statStreak">0</div>
+      <div class="stat-label">DAY STREAK</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value blue" id="statPercent">0%</div>
+      <div class="stat-label">PROGRESS</div>
+    </div>
+  </div>
+
+  <!-- Next Reminder -->
+  <div class="next-section">
+    <div class="next-label">NEXT SESSION IN</div>
+    <div class="countdown-row">
+      <div class="countdown-time" id="countdownDisplay">45:00</div>
+      <div class="next-exercise">
+        <div class="next-ex-name" id="nextExName">Crunches</div>
+        <div class="next-ex-reps" id="nextExReps">10 reps</div>
+      </div>
+    </div>
+    <div class="interval-bar">
+      <div class="interval-fill" id="intervalFill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta-section">
+    <button class="btn-start" id="btnStart" onclick="openExerciseNow()">
+      START SESSION NOW
+    </button>
+  </div>
+
+  <!-- Sessions Today -->
+  <div class="sessions-section">
+    <div class="section-title">
+      <span>TODAY'S SESSIONS</span>
+      <span id="sessionCount">0 DONE</span>
+    </div>
+    <div class="session-list" id="sessionList">
+      <div class="empty-sessions">
+        No sessions yet today.<br>
+        Hit <strong>Start Session Now</strong> or wait for your reminder.
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="settings-section">
+    <div class="section-title" style="padding: 16px 20px 0; margin-bottom: 0;">
+      <span>SETTINGS</span>
+    </div>
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Daily Goal</div>
+        <div class="settings-sub">Total reps per day</div>
+      </div>
+      <div class="settings-control">
+        <input type="number" id="settingGoal" value="100" min="20" max="300" step="10" onchange="updateSettings()">
+      </div>
+    </div>
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Interval</div>
+        <div class="settings-sub">Minutes between sessions</div>
+      </div>
+      <div class="settings-control">
+        <select id="settingInterval" onchange="updateSettings()">
+          <option value="30">30 min</option>
+          <option value="45" selected>45 min</option>
+          <option value="60">60 min</option>
+          <option value="90">90 min</option>
+        </select>
+      </div>
+    </div>
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Sound Alerts</div>
+        <div class="settings-sub">Ping when session starts</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="settingSound" checked>
+        <div class="toggle-track"><div class="toggle-thumb"></div></div>
+      </label>
+    </div>
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Notifications</div>
+        <div class="settings-sub">Browser push reminders</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="settingNotif" onchange="toggleNotifications()">
+        <div class="toggle-track"><div class="toggle-thumb"></div></div>
+      </label>
+    </div>
+  </div>
+
+</div><!-- .app -->
+
+<!-- Exercise Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-exercise-label">CURRENT SESSION</div>
+    <div class="modal-exercise-name" id="modalExName">CRUNCHES</div>
+    <div class="modal-exercise-desc" id="modalExDesc">Lie on your back, knees bent. Place hands behind head lightly. Lift shoulder blades off floor, engaging your core. Lower slowly.</div>
+
+    <div class="rep-counter">
+      <button class="rep-btn" onclick="adjustReps(-1)">−</button>
+      <div class="rep-number" id="repNumber">10</div>
+      <button class="rep-btn" onclick="adjustReps(1)">+</button>
+    </div>
+    <div class="rep-target" id="repTarget">Target: <span>10 reps</span> · ~1 min</div>
+
+    <button class="btn-log" onclick="logSession()">LOG REPS</button>
+    <button class="btn-skip" onclick="skipSession()">Skip this session</button>
+  </div>
+</div>
+
+<!-- Celebration Overlay -->
+<div class="celebration" id="celebration">
+  <div class="celebration-text">RING<br>CLOSED! 🔥</div>
+</div>
+
+<script>
+// ════════════════════════════════════════════
+//  CORE RING — Persistent State & PWA Layer
+// ════════════════════════════════════════════
+
+const STORAGE_KEY = 'coreRing_v2';
+const TODAY_KEY   = () => new Date().toDateString(); // e.g. "Tue Feb 24 2026"
+
+const EXERCISES = [
+  { name: "Crunches",          desc: "Lie on your back, knees bent. Place hands lightly behind head. Lift shoulder blades, engaging your core. Lower slowly with control.",                                                              perSession: 10 },
+  { name: "Plank Hold",        desc: "Forearms on floor, body in straight line from head to heels. Engage core, glutes, and quads. Hold the position steady.",                                                                           perSession: 30, unit: "sec" },
+  { name: "Bicycle Kicks",     desc: "Lie flat, hands behind head, legs raised. Bring right elbow to left knee while extending right leg. Alternate in a pedaling motion.",                                                              perSession: 16 },
+  { name: "Dead Bug",          desc: "Lie on back, arms straight up, knees at 90°. Slowly extend opposite arm and leg toward floor without touching. Return and switch.",                                                                perSession: 10 },
+  { name: "Leg Raises",        desc: "Lie flat on back, hands under your lower back. Keep legs straight and together. Raise to 90°, lower slowly without touching floor.",                                                              perSession: 10 },
+  { name: "Mountain Climbers", desc: "Start in push-up position. Drive one knee toward chest, then quickly switch legs. Keep hips level and core engaged throughout.",                                                                  perSession: 20 },
+  { name: "Russian Twists",    desc: "Sit with knees bent, lean back slightly. Clasp hands together, rotate torso left and right. For more challenge, lift feet off floor.",                                                            perSession: 16 },
+  { name: "Hollow Hold",       desc: "Lie on back, arms overhead. Lift shoulders and legs off floor slightly, pressing lower back into ground. Hold the hollow body position.",                                                          perSession: 20, unit: "sec" },
+];
+
+// ── Persistence helpers ──────────────────────
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch(e) { return null; }
+}
+
+function saveState() {
+  const snapshot = {
+    date:              TODAY_KEY(),
+    totalReps:         state.totalReps,
+    sessions:          state.sessions,
+    exerciseIndex:     state.exerciseIndex,
+    goalReachedToday:  state.goalReachedToday,
+    // settings
+    dailyGoal:         state.dailyGoal,
+    intervalMinutes:   state.intervalMinutes,
+    soundEnabled:      state.soundEnabled,
+    notifsEnabled:     state.notifsEnabled,
+    // streak
+    streak:            state.streak,
+    streakLastDate:    state.streakLastDate,
+    // timer — save wall-clock timestamp so we can restore remaining time after reload
+    timerStartedAt:    state.timerStartedAt,
+    intervalTotal:     state.intervalTotal,
+  };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+}
+
+function computeRestoredRemaining(saved) {
+  // How many seconds have passed since the timer last started?
+  if (!saved.timerStartedAt) return saved.intervalTotal;
+  const elapsed = Math.floor((Date.now() - saved.timerStartedAt) / 1000);
+  const remaining = saved.intervalTotal - (elapsed % saved.intervalTotal);
+  return remaining > 0 ? remaining : saved.intervalTotal;
+}
+
+function resolveStreak(saved) {
+  const today = TODAY_KEY();
+  const yesterday = new Date(Date.now() - 86400000).toDateString();
+  if (saved.streakLastDate === today) return saved.streak;
+  if (saved.streakLastDate === yesterday) return saved.streak; // still valid, will extend on goal close
+  return 0; // streak broken
+}
+
+// ── Build initial state ───────────────────────
+
+const saved = loadState();
+const isNewDay = !saved || saved.date !== TODAY_KEY();
+
+const state = {
+  // daily progress — reset each new day
+  totalReps:        isNewDay ? 0         : (saved.totalReps  || 0),
+  sessions:         isNewDay ? []        : (saved.sessions   || []),
+  exerciseIndex:    isNewDay ? 0         : (saved.exerciseIndex || 0),
+  goalReachedToday: isNewDay ? false     : (saved.goalReachedToday || false),
+
+  // settings — persist across days
+  dailyGoal:        saved ? (saved.dailyGoal       || 100) : 100,
+  intervalMinutes:  saved ? (saved.intervalMinutes || 45)  : 45,
+  soundEnabled:     saved ? (saved.soundEnabled !== false) : true,
+  notifsEnabled:    saved ? (saved.notifsEnabled   || false) : false,
+
+  // streak — persist across days
+  streak:           saved ? resolveStreak(saved) : 0,
+  streakLastDate:   saved ? (saved.streakLastDate || '') : '',
+
+  // timer
+  intervalTotal:    saved ? (saved.intervalTotal || 45*60) : 45*60,
+  intervalRemaining: saved && !isNewDay
+                      ? computeRestoredRemaining(saved)
+                      : (saved ? (saved.intervalTotal || 45*60) : 45*60),
+  timerStartedAt:   Date.now(), // will be updated when timer actually starts
+
+  // transient
+  currentExercise:  null,
+  currentReps:      10,
+  isTimerRunning:   false,
+};
+
+// Sync intervalTotal to current intervalMinutes
+state.intervalTotal = state.intervalMinutes * 60;
+
+// ── Sync settings UI on load ─────────────────
+
+function syncSettingsUI() {
+  document.getElementById('settingGoal').value        = state.dailyGoal;
+  document.getElementById('settingInterval').value    = state.intervalMinutes;
+  document.getElementById('settingSound').checked     = state.soundEnabled;
+  document.getElementById('settingNotif').checked     = state.notifsEnabled;
+}
+
+// ── Timer ────────────────────────────────────
+
+let timerInterval = null;
+
+function startTimer() {
+  if (timerInterval) clearInterval(timerInterval);
+  state.isTimerRunning  = true;
+  state.timerStartedAt  = Date.now() - ((state.intervalTotal - state.intervalRemaining) * 1000);
+  saveState();
+
+  timerInterval = setInterval(() => {
+    state.intervalRemaining--;
+    if (state.intervalRemaining <= 0) {
+      state.intervalRemaining = state.intervalTotal;
+      state.timerStartedAt = Date.now();
+      saveState();
+      triggerSession();
+    }
+    // Save every 15s to avoid excessive writes
+    if (state.intervalRemaining % 15 === 0) saveState();
+    updateCountdown();
+  }, 1000);
+}
+
+function resetTimer() {
+  state.intervalTotal     = state.intervalMinutes * 60;
+  state.intervalRemaining = state.intervalTotal;
+  state.timerStartedAt    = Date.now();
+  saveState();
+  updateCountdown();
+}
+
+function updateCountdown() {
+  const m = Math.floor(state.intervalRemaining / 60);
+  const s = state.intervalRemaining % 60;
+  const display = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  const el = document.getElementById('countdownDisplay');
+  el.textContent = display;
+  el.classList.toggle('urgent', state.intervalRemaining <= 60);
+  const pct = ((state.intervalTotal - state.intervalRemaining) / state.intervalTotal) * 100;
+  document.getElementById('intervalFill').style.width = pct + '%';
+}
+
+function triggerSession() {
+  playAlert();
+  sendNotification();
+  openExerciseNow();
+}
+
+// ── Exercise Modal ────────────────────────────
+
+function getNextExercise() {
+  const ex = EXERCISES[state.exerciseIndex % EXERCISES.length];
+  state.exerciseIndex++;
+  return ex;
+}
+
+function openExerciseNow() {
+  state.currentExercise = getNextExercise();
+  state.currentReps     = state.currentExercise.perSession;
+
+  document.getElementById('modalExName').textContent  = state.currentExercise.name.toUpperCase();
+  document.getElementById('modalExDesc').textContent  = state.currentExercise.desc;
+  document.getElementById('repNumber').textContent    = state.currentReps;
+
+  const unit = state.currentExercise.unit === 'sec' ? 'sec' : 'reps';
+  const time = state.currentExercise.unit === 'sec' ? Math.ceil(state.currentReps / 60) + ' min' : '~1 min';
+  document.getElementById('repTarget').innerHTML =
+    `Target: <span>${state.currentExercise.perSession} ${unit}</span> · ${time}`;
+
+  updateNextPreview();
+  document.getElementById('modalOverlay').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+function adjustReps(delta) {
+  state.currentReps = Math.max(1, state.currentReps + delta);
+  document.getElementById('repNumber').textContent = state.currentReps;
+}
+
+function logSession() {
+  const ex   = state.currentExercise;
+  const reps = state.currentReps;
+  const now  = new Date();
+  const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  state.totalReps += reps;
+  state.sessions.push({ exercise: ex.name, reps, unit: ex.unit || 'reps', time: timeStr, done: true });
+
+  closeModal();
+  resetTimer();
+  startTimer();
+  updateUI();
+  saveState();
+
+  // Close the ring
+  if (!state.goalReachedToday && state.totalReps >= state.dailyGoal) {
+    state.goalReachedToday = true;
+    // Extend streak
+    const today = TODAY_KEY();
+    if (state.streakLastDate !== today) {
+      state.streak++;
+      state.streakLastDate = today;
+    }
+    saveState();
+    showCelebration();
+  }
+}
+
+function skipSession() {
+  const ex  = state.currentExercise;
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  state.sessions.push({ exercise: ex.name, reps: 0, unit: ex.unit || 'reps', time: timeStr, done: false });
+
+  closeModal();
+  resetTimer();
+  startTimer();
+  updateUI();
+  saveState();
+}
+
+// ── UI Updates ────────────────────────────────
+
+function updateUI() {
+  const goal = state.dailyGoal;
+  const reps = state.totalReps;
+  const pct  = Math.min(reps / goal, 1);
+  const circ = 590.6;
+
+  document.getElementById('ringReps').textContent = reps;
+  document.getElementById('ringGoal').textContent = `OF ${goal} TODAY`;
+  document.getElementById('ringProgress').style.strokeDashoffset = circ - pct * circ;
+  document.getElementById('ringProgress').classList.toggle('active', pct > 0 && pct < 1);
+  document.getElementById('completeBadge').classList.toggle('show', pct >= 1);
+
+  const doneSessions = state.sessions.filter(s => s.done).length;
+  document.getElementById('statSessions').textContent = doneSessions;
+  document.getElementById('statStreak').textContent   = state.streak;
+  document.getElementById('statPercent').textContent  = Math.round(pct * 100) + '%';
+  document.getElementById('sessionCount').textContent = doneSessions + ' DONE';
+
+  renderSessions();
+}
+
+function renderSessions() {
+  const list = document.getElementById('sessionList');
+  if (state.sessions.length === 0) {
+    list.innerHTML = '<div class="empty-sessions">No sessions yet today.<br>Hit <strong>Start Session Now</strong> or wait for your reminder.</div>';
+    return;
+  }
+  list.innerHTML = [...state.sessions].reverse().map(s => `
+    <div class="session-item">
+      <div class="session-dot ${s.done ? 'done' : 'skipped'}"></div>
+      <div class="session-info">
+        <div class="session-name">${s.exercise}</div>
+        <div class="session-time">${s.time}</div>
+      </div>
+      <div class="session-reps ${s.done ? '' : 'skipped'}">
+        ${s.done ? s.reps + ' ' + s.unit : 'skipped'}
+      </div>
+    </div>`).join('');
+}
+
+function updateNextPreview() {
+  const next = EXERCISES[state.exerciseIndex % EXERCISES.length];
+  document.getElementById('nextExName').textContent = next.name;
+  document.getElementById('nextExReps').textContent = next.perSession + (next.unit === 'sec' ? ' sec' : ' reps');
+}
+
+// ── Settings ─────────────────────────────────
+
+function updateSettings() {
+  state.dailyGoal       = parseInt(document.getElementById('settingGoal').value)    || 100;
+  state.intervalMinutes = parseInt(document.getElementById('settingInterval').value) || 45;
+  state.soundEnabled    = document.getElementById('settingSound').checked;
+  state.intervalTotal   = state.intervalMinutes * 60;
+  state.intervalRemaining = Math.min(state.intervalRemaining, state.intervalTotal);
+  updateUI();
+  updateNextPreview();
+  saveState();
+}
+
+// ── Sound ─────────────────────────────────────
+
+function playAlert() {
+  if (!state.soundEnabled) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [523, 659, 784].forEach((f, i) => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.frequency.value = f; osc.type = 'sine';
+      gain.gain.setValueAtTime(0.3, ctx.currentTime + i * 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.12 + 0.3);
+      osc.start(ctx.currentTime + i * 0.12);
+      osc.stop(ctx.currentTime  + i * 0.12 + 0.3);
+    });
+  } catch(e) {}
+}
+
+// ── Notifications ─────────────────────────────
+
+async function toggleNotifications() {
+  const enabled = document.getElementById('settingNotif').checked;
+  if (enabled && 'Notification' in window) {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      document.getElementById('settingNotif').checked = false;
+      state.notifsEnabled = false;
+    } else {
+      state.notifsEnabled = true;
+    }
+  } else {
+    state.notifsEnabled = false;
+  }
+  saveState();
+}
+
+function sendNotification() {
+  if (!state.notifsEnabled || Notification.permission !== 'granted') return;
+  new Notification('Core Ring — Time to move! 🔥', {
+    body: `${state.currentExercise?.name || 'Core exercise'} · ${state.currentExercise?.perSession || 10} reps`,
+    icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="%23ff3c5f" opacity="0.2"/><circle cx="32" cy="32" r="20" stroke="%23ff3c5f" stroke-width="8" fill="none"/></svg>'
+  });
+}
+
+// ── Celebration ───────────────────────────────
+
+function showCelebration() {
+  const cel = document.getElementById('celebration');
+  cel.classList.add('show');
+  playAlert();
+  setTimeout(() => playAlert(), 600);
+  setTimeout(() => cel.classList.remove('show'), 3500);
+}
+
+// ── Date pill ─────────────────────────────────
+
+function updateDate() {
+  const d = new Date();
+  const days   = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  document.getElementById('datePill').textContent = `${days[d.getDay()]} · ${months[d.getMonth()]} ${d.getDate()}`;
+}
+
+// ── Auto midnight reset ───────────────────────
+// Check once per minute; if day rolled over, wipe daily data
+
+setInterval(() => {
+  const saved = loadState();
+  if (saved && saved.date !== TODAY_KEY()) {
+    // New day — reset daily counters but keep settings + streak
+    state.totalReps        = 0;
+    state.sessions         = [];
+    state.exerciseIndex    = 0;
+    state.goalReachedToday = false;
+    resetTimer();
+    updateDate();
+    updateUI();
+    saveState();
+  }
+}, 60_000);
+
+// ── PWA: register service worker ─────────────
+
+const SW_BLOB = `
+const CACHE='core-ring-v1';
+self.addEventListener('install',e=>{self.skipWaiting();});
+self.addEventListener('activate',e=>{
+  e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));
+});
+self.addEventListener('fetch',e=>{
+  e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));
+});
+`;
+
+if ('serviceWorker' in navigator) {
+  const swBlob = new Blob([SW_BLOB], { type: 'application/javascript' });
+  const swURL  = URL.createObjectURL(swBlob);
+  navigator.serviceWorker.register(swURL).catch(() => {});
+}
+
+// ── PWA: inject manifest dynamically ─────────
+
+const manifestData = {
+  name: "Core Ring",
+  short_name: "Core Ring",
+  description: "Home office core fitness tracker",
+  start_url: ".",
+  display: "standalone",
+  background_color: "#0a0a0f",
+  theme_color: "#ff3c5f",
+  icons: [{
+    src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%230a0a0f'/><circle cx='96' cy='96' r='60' stroke='%23ff3c5f' stroke-width='20' fill='none' opacity='0.3'/><circle cx='96' cy='96' r='60' stroke='url(%23g)' stroke-width='20' fill='none' stroke-dasharray='188 188' stroke-linecap='round' transform='rotate(-90 96 96)'><defs><linearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='0%25'><stop offset='0%25' stop-color='%23ff3c5f'/><stop offset='100%25' stop-color='%23ffaa00'/></linearGradient></defs></circle></svg>",
+    sizes: "192x192",
+    type: "image/svg+xml",
+    purpose: "any maskable"
+  }]
+};
+
+const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: 'application/manifest+json' });
+const manifestURL  = URL.createObjectURL(manifestBlob);
+const manifestLink = document.createElement('link');
+manifestLink.rel   = 'manifest';
+manifestLink.href  = manifestURL;
+document.head.appendChild(manifestLink);
+
+// Apple PWA meta tags
+const appleMeta = [
+  ['apple-mobile-web-app-capable', 'yes'],
+  ['apple-mobile-web-app-status-bar-style', 'black-translucent'],
+  ['apple-mobile-web-app-title', 'Core Ring'],
+];
+appleMeta.forEach(([name, content]) => {
+  const m = document.createElement('meta'); m.name = name; m.content = content;
+  document.head.appendChild(m);
+});
+
+// ── PWA Install Banner ────────────────────────
+
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  showInstallBanner();
+});
+
+function showInstallBanner() {
+  if (document.getElementById('installBanner')) return;
+  const banner = document.createElement('div');
+  banner.id = 'installBanner';
+  banner.style.cssText = `
+    position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+    background:#1c1c28; border:1px solid rgba(255,60,95,0.3);
+    border-radius:14px; padding:14px 20px; z-index:300;
+    display:flex; align-items:center; gap:14px; max-width:380px; width:calc(100% - 40px);
+    box-shadow:0 8px 32px rgba(0,0,0,0.5);
+    animation: slideUp 0.4s cubic-bezier(0.4,0,0.2,1);
+  `;
+  banner.innerHTML = `
+    <style>@keyframes slideUp{from{transform:translateX(-50%) translateY(20px);opacity:0}to{transform:translateX(-50%) translateY(0);opacity:1}}</style>
+    <div style="flex:1">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;color:#ff3c5f">INSTALL APP</div>
+      <div style="font-size:12px;color:#6b6b7e;font-family:'DM Mono',monospace;margin-top:2px">Add to home screen for best experience</div>
+    </div>
+    <button onclick="installApp()" style="background:linear-gradient(135deg,#ff3c5f,#ff7054);border:none;border-radius:10px;color:white;padding:10px 18px;font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:2px;cursor:pointer">INSTALL</button>
+    <button onclick="dismissInstall()" style="background:none;border:none;color:#6b6b7e;font-size:20px;cursor:pointer;padding:4px">✕</button>
+  `;
+  document.body.appendChild(banner);
+}
+
+async function installApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  dismissInstall();
+}
+
+function dismissInstall() {
+  const b = document.getElementById('installBanner');
+  if (b) b.remove();
+}
+
+// ── Modal close on bg click ───────────────────
+
+document.getElementById('modalOverlay').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) closeModal();
+});
+
+// ── Init ──────────────────────────────────────
+
+syncSettingsUI();
+updateDate();
+updateNextPreview();
+updateUI();
+updateCountdown();
+startTimer();
+</script>
+</body>
+</html>
